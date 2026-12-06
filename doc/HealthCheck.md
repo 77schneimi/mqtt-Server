@@ -1,39 +1,45 @@
 # Healthcheck
 
-I think it should be possible to configure another listener that only listen to localhost and have allow_anonymous true.
-This way you don't need a username/password for the probes but retain required authentication from remote connections.
+The broker does not allow anonymous connections (`allow_anonymous false`).
+A probe like `mosquitto_sub -t '$SYS/#' ...` without username and password is refused,
+so the container would always be `unhealthy`.
 
-Something like this (very untested config)
+## Current solution
+
+`docker-compose.yml` checks only whether the broker accepts TCP connections on port 1883.
+`nc` (BusyBox) is part of the Alpine image:
+
+```yml
+healthcheck:
+  test: ["CMD-SHELL", "nc -z localhost 1883 || exit 1"]
+  interval: 30s
+  timeout: 10s
+  retries: 5
+  start_period: 20s
+```
+
+Check the result:
+
+```sh
+docker inspect mqtt-server --format '{{.State.Health.Status}}'
+```
+
+## Alternative: MQTT probe on a local listener
+
+A real MQTT probe needs a second listener that only listens on localhost and allows anonymous
+access, while port 1883 still requires authentication (untested):
 
 ```conf
-persistence true
-persistence_location /mosquitto/data
-log_dest file /mosuqitto/log/mosquitto.log
-
 per_listener_settings true
 
 listener 1883 0.0.0.0
 allow_anonymous false
-password_file /mosquitto/config/pwfile
-
-# why have this listener?
-# listener 9001
+password_file /mosquitto/config/mosquitto.passwd
 
 listener 1880 127.0.0.1
 allow_anonymous true
 ```
 
-then you could use mosquitto sub as a probe check without password:
-`mosquitto_sub -p 1880 -t 'topic' -C 1 -E -i probe -W 3``
-(Also untested)
-
-```yml
-healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-i", "healthcheck", "-W", "3"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 20s
-```
+Probe: `mosquitto_sub -p 1880 -t '$SYS/#' -C 1 -i healthcheck -W 3`
 
 <https://github.com/eclipse/mosquitto/issues/1270>

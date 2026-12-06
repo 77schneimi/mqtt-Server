@@ -2,8 +2,8 @@
 
 - [Troubleshooting](#troubleshooting)
   - [Permission](#permission)
-    - [Logs](#logs)
     - [Password File](#password-file)
+  - [Health Check](#health-check)
   - [Address](#address)
   - [Docker Shutdown](#docker-shutdown)
 
@@ -13,20 +13,16 @@
 
 To fix these errors you can use the script `fix_permissions.sh` in the scripts directory.
 
-### Logs
+### Password File
 
-[Troubleshooting](#troubleshooting) > [Permission](#permission) > [This section](#logs)
+[Troubleshooting](#troubleshooting) > [Permission](#permission) > [This section](#password-file)
 
 > [!WARNING]
 > File /mosquitto/config/mosquitto.passwd has world readable permissions. Future versions
 > will refuse to load this file.
 > To fix this, use `chmod 0700 /mosquitto/config/mosquitto.passwd`.
 
-Solution: As described grant access!
-
-### Password File
-
-[Troubleshooting](#troubleshooting) > [Permission](#permission) > [This section](#password-file)
+Solution: run `scripts/fix_permissions.sh` (sets `0600`).
 
 > [!WARNING]
 > File /mosquitto/config/mosquitto.passwd owner is not root. Future versions will refuse to
@@ -37,6 +33,13 @@ Solution: Go to the File Directory where the mosquitto.passwd File is located. A
 ```sh
 sudo chown root mosquitto.passwd
 ```
+
+## Health Check
+
+[Troubleshooting](#troubleshooting) > [This section](#health-check)
+
+Check the status with `docker ps` or `docker inspect mqtt-server --format '{{.State.Health.Status}}'`.
+The health check only tests whether port 1883 accepts connections, see [HealthCheck](HealthCheck.md).
 
 ## Address
 
@@ -53,7 +56,7 @@ sudo chown root mosquitto.passwd
 If you try to shutdown the docker the error occurs:
 
 ```sh
-piUser@raspberrypi:~/develop/mqtt-Server $ docker compose down
+piUser@raspberrypi:~/develop/Blessed-Repository/projects/mqtt-Server $ docker compose down
 [+] Running 1/0
  ! Network mosquitto-gateway  Resource is still in use  
 ```

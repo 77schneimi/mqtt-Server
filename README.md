@@ -1,7 +1,7 @@
 # MQTT Server
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)  
-![Mosquitto](https://img.shields.io/badge/mosquitto-latest-orange?logo=eclipsemosquitto)
+![Mosquitto](https://img.shields.io/badge/mosquitto-2.1.4-orange?logo=eclipsemosquitto)
 
 - [MQTT Server](#mqtt-server)
   - [General](#general)
@@ -20,6 +20,8 @@
 
 Running [eclipse mosquitto](https://hub.docker.com/_/eclipse-mosquitto) in docker container.
 
+The image version is pinned in `docker-compose.yml` (`eclipse-mosquitto:2.1.4-alpine`). To update, change the tag on purpose and run `docker compose pull && docker compose up -d`.
+
 ## Setup
 
 [MQTT Server](#mqtt-server) > [This section](#setup)
@@ -28,13 +30,14 @@ Running [eclipse mosquitto](https://hub.docker.com/_/eclipse-mosquitto) in docke
 
 [MQTT Server](#mqtt-server) > [Setup](#setup) > [This section](#environment)
 
-Copy the example `.env-example` file and rename to `.env`. Adjust the File Content to your environment
+Copy the example `.env-example` file and rename to `.env`. Adjust the File Content to your environment.
+The paths are only used by Docker Compose for the volume mounts, they are not passed into the container.
 
 ## Docker Start
 
 [MQTT Server](#mqtt-server) > [This section](#docker-start)
 
-First run docker `docker-compose up -d` to start MQTT Server.
+First run `docker compose up -d` to start MQTT Server.
 
 ### 1. Set user and password
 
@@ -51,7 +54,7 @@ docker compose exec mosquitto sh -c "mosquitto_passwd /mosquitto/config/mosquitt
 Restart docker Container:
 
 ```sh
-docker-compose restart
+docker compose restart
 ```
 
 ### 2. Config File
@@ -75,7 +78,14 @@ listener 1883 127.0.0.1 # explicit ip address
 
 [MQTT Server](#mqtt-server) > [Docker Start](#docker-start) > [Config File](#2-config-file) > [This section](#logging)
 
+Logs go to stdout and are rotated by Docker (max. 3 × 10 MB, see `logging` in `docker-compose.yml`):
+
+```sh
+docker compose logs -f mosquitto
+```
+
 ``` sh
+log_dest stdout
 log_type error
 log_type warning
 # log_type notice  # --> no logging
@@ -85,7 +95,7 @@ log_type unsubscribe
 ```
 
 > [!NOTE]
-> In case of troubleshooting look at the Log File. Maybe you have to grant access by CMD `sudo chmod777 mosquitto.log`. see [Troubleshooting](doc/Troubleshooting.md)
+> In case of troubleshooting look at the logs. See [Troubleshooting](doc/Troubleshooting.md).
 
 ## Clients
 

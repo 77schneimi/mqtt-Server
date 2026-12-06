@@ -1,37 +1,36 @@
 services:
   mosquitto:
     container_name: mqtt-server
-    image: eclipse-mosquitto:latest
-    restart: always
-    env_file:
-      - ./.env
+    # pinned version: update on purpose, see https://hub.docker.com/_/eclipse-mosquitto
+    image: eclipse-mosquitto:2.1.4-alpine
+    restart: unless-stopped
     ports:
       - 1883:1883
-    #volumes:
-    #  - ./config:/mosquitto/config:rw
-    #  - ${USB_STICK_DATA_LAKE}/mqtt/data:/mosquitto/data
-    #  - ${USB_STICK_DATA_LAKE}/mqtt/log:/mosquitto/log
+    # paths come from .env (see .env-example)
     volumes:
       - ${CONFIG_PATH}:/mosquitto/config:rw
       - ${DATA_PATH}:/mosquitto/data
-      - ${LOG_PATH}:/mosquitto/log
     networks:
       - mosquitto_networks
+    # broker logs go to stdout: `docker compose logs -f mosquitto`
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    # port check: anonymous access is disabled, so mosquitto_sub without credentials would fail
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-i", "healthcheck", "-W", "3"]
+      test: ["CMD-SHELL", "nc -z localhost 1883 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 20s
-  
+
 # -----------------------------------------------
 # NETWORKS
 # -----------------------------------------------
-# virtual networks between the containers
+# virtual network between the containers
 networks:
   mosquitto_networks:
     name: mosquitto-gateway
-    driver: bridge
-  default:
-    name: default-gateway
     driver: bridge
